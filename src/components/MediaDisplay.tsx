@@ -2,36 +2,29 @@ import type { MediaContent } from '@/types/game';
 
 interface MediaDisplayProps {
   media: MediaContent | undefined;
-  className?: string;
+  onError: () => void;
 }
 
-export default function MediaDisplay({ media, className = '' }: MediaDisplayProps) {
+export default function MediaDisplay({ media, onError }: MediaDisplayProps) {
   if (!media || !media.src) return null;
 
   if (media.type === 'image') {
     return (
-      <img 
-        src={media.src} 
-        alt="Media content"
-        className={`rounded-lg shadow-lg ${className}`}
-        style={{ maxWidth: '100%', height: 'auto' }}
-      />
+      <figure className="media" key={media.src}>
+        <img src={media.src} alt="Иллюстрация к вопросу" onError={onError} />
+      </figure>
     );
   }
 
   if (media.type === 'video') {
     return (
-      <video 
-        src={media.src} 
-        controls
-        className={`rounded-lg shadow-lg ${className}`}
-        style={{ maxWidth: '100%', height: 'auto' }}
-      >
-        Ваш браузер не поддерживает видео.
-      </video>
+      <figure className="media" key={media.src}>
+        <video src={media.src} controls tabIndex={0} onError={onError}>
+          Ваш браузер не поддерживает видео.
+        </video>
+      </figure>
     );
   }
 
   return null;
 }
-

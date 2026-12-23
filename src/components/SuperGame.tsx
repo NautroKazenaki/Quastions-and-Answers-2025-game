@@ -17,6 +17,9 @@ export default function SuperGame({
   onComplete,
 }: SuperGameProps) {
   const eligiblePlayers = players.filter(p => p.score > 0);
+  const themeIndex = superGameState.themes.findIndex(
+    t => t.name === superGameState.selectedTheme?.name
+  );
 
   const handleEliminateTheme = (themeName: string) => {
     const newEliminatedThemes = [...superGameState.eliminatedThemes, themeName];
@@ -96,6 +99,7 @@ export default function SuperGame({
     return (
       <BettingPhase
         selectedTheme={superGameState.selectedTheme}
+        themeIndex={themeIndex}
         players={players}
         bets={superGameState.bets}
         onPlaceBet={handlePlaceBet}
@@ -108,6 +112,7 @@ export default function SuperGame({
     return (
       <FinalAnswers
         selectedTheme={superGameState.selectedTheme}
+        themeIndex={themeIndex}
         players={players}
         bets={superGameState.bets}
         answers={superGameState.answers}
@@ -119,16 +124,9 @@ export default function SuperGame({
 
   if (superGameState.phase === 'completed') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8">
-        <div className="text-center">
-          <h1 className="text-6xl font-bold text-white mb-4">
-            🎉 Супер игра завершена! 🎉
-          </h1>
-          <p className="text-2xl text-purple-200">
-            Возврат к результатам...
-          </p>
-        </div>
-      </div>
+      <main className="interlude">
+        <h1 className="interlude-title">Считаем очки</h1>
+      </main>
     );
   }
 

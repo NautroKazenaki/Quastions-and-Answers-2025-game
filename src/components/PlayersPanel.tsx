@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Player } from '@/types/game';
 import PlayerCard from '@/components/PlayerCard';
 
@@ -12,9 +13,15 @@ export default function PlayersPanel({
   activePlayerId,
   onPlayerSelect,
 }: PlayersPanelProps) {
+  const active = players.findIndex(player => player.id === activePlayerId);
   return (
-    <div className="grid grid-cols-5 gap-4">
-      {players.map((player) => (
+    <section
+      className="players" data-nav-row
+      aria-label="Игроки"
+      style={{ '--count': players.length, '--active': Math.max(active, 0) } as CSSProperties}
+    >
+      <span className={`players-plate ${active >= 0 ? 'is-on' : ''}`} aria-hidden="true" />
+      {players.map(player => (
         <PlayerCard
           key={player.id}
           player={player}
@@ -22,7 +29,6 @@ export default function PlayersPanel({
           onClick={() => onPlayerSelect(player.id)}
         />
       ))}
-    </div>
+    </section>
   );
 }
-

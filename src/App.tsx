@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RotateCcw } from 'lucide-react';
 import type { GameState, Player, Theme, SuperGameState, Answer, QuestionsData } from '@/types/game';
 import { getPointsForRound } from '@/types/game';
 import questionsData from '@/data/questions.json';
@@ -6,8 +7,14 @@ import GameBoard from '@/components/GameBoard';
 import PlayersPanel from '@/components/PlayersPanel';
 import QuestionView from '@/components/QuestionView';
 import SuperGame from '@/components/SuperGame';
-import SnowfallBackground from '@/components/SnowfallBackground';
 import CatInBagModal from '@/components/CatInBagModal';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import CoverScreen from '@/components/CoverScreen';
+import Finale from '@/components/Finale';
+import Stage from '@/components/Stage';
+import { Button } from '@/components/ui/button';
+import { useKeyboardNavigation } from '@/hooks/useKeyboardNavigation';
+import type { World } from '@/stage/palette';
 
 const STORAGE_KEY = 'new-year-quiz-state';
 
@@ -104,8 +111,27 @@ function loadGameState(): GameState {
   };
 }
 
+/** Есть ли что продолжать: тогда обложку не показываем. */
+function hasProgress(state: GameState): boolean {
+  return (
+    state.currentRound !== 1 ||
+    state.activePlayerId !== null ||
+    state.currentQuestion !== null ||
+    state.catInBagState !== null ||
+    state.players.some(p => p.score !== 0) ||
+    state.themes.some(t => t.questions.some(q => q.answered))
+  );
+}
+
+const ROUND_NAMES = { 1: 'Раунд 1, разминка', 2: 'Раунд 2, решающий' } as const;
+
 function App() {
   const [gameState, setGameState] = useState<GameState>(loadGameState);
+  const [started, setStarted] = useState(() => hasProgress(gameState));
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useKeyboardNavigation();
 
   // Сохранение состояния в localStorage при каждом изменении
   useEffect(() => {
@@ -262,26 +288,26 @@ function App() {
   };
 
   const handleResetGame = () => {
-    if (confirm('Вы уверены, что хотите начать игру заново? Все данные будут удалены.')) {
-      const newState: GameState = {
-        themes: initializeThemes(),
-        players: initialPlayers,
-        activePlayerId: null,
-        currentQuestion: null,
-        timerSeconds: 15,
-        timerActive: false,
-        currentRound: 1,
-        superGameState: null,
-        catInBagState: null,
-      };
-      setGameState(newState);
-    }
+    setGameState({
+      themes: initializeThemes(),
+      players: initialPlayers,
+      activePlayerId: null,
+      currentQuestion: null,
+      timerSeconds: 15,
+      timerActive: false,
+      currentRound: 1,
+      superGameState: null,
+      catInBagState: null,
+    });
+    setConfirmReset(false);
+    setNotice(null);
+    setStarted(false);
   };
 
   const handleStartSuperGame = () => {
     const eligiblePlayers = gameState.players.filter(p => p.score > 0);
     if (eligiblePlayers.length === 0) {
-      alert('Нет игроков с положительными очками для участия в супер игре!');
+      setNotice('В супер-игру проходят только игроки с положительным счётом, а таких пока нет.');
       return;
     }
 
@@ -393,83 +419,116 @@ function App() {
     }
   }, [gameState.timerActive, gameState.timerSeconds]);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-950 p-4 relative">
-      <SnowfallBackground />
-      
-      {/* Модалка Кота в мешке */}
-      {gameState.catInBagState?.isActive && 
-       !gameState.currentQuestion && 
-       gameState.catInBagState.pointValue !== null && (
-        <CatInBagModal
+  const { currentRound, currentQuestion, catInBagState, superGameState } = gameState;
+  const catWaiting =
+    catInBagState?.isActive &&
+    !currentQuestion &&
+    catInBagState.themeIndex !== null &&
+    catInBagState.questionIndex !== null &&
+    catInBagState.pointValue !== null;
+
+  let world: World = currentRound === 2 ? 'emerald' : 'ruby';
+  let calm = 0.5;
+  let scene;
+
+  if (!started) {
+    calm = 0.05;
+    scene = (
+      <CoverScreen
+        themeCount={gameState.themes.length}
+        questionCount={gameState.themes.reduce((sum, t) => sum + t.questions.length, 0)}
+        onStart={() => setStarted(true)}
+      />
+    );
+  } else if (currentRound === 'super') {
+    if (superGameState) {
+      world = 'frost';
+      calm = 0.35;
+      scene = (
+        <SuperGame
+          superGameState={superGameState}
           players={gameState.players}
-          currentPlayerId={gameState.catInBagState.originalPlayerId}
-          pointValue={gameState.catInBagState.pointValue}
-          onSelectPlayer={handleCatPlayerSelect}
+          onUpdateSuperGame={handleUpdateSuperGame}
+          onComplete={handleCompleteSuperGame}
         />
-      )}
-      
-      <div className="max-w-[1800px] mx-auto relative z-10">
-        {gameState.currentRound === 'super' && gameState.superGameState ? (
-          <SuperGame
-            superGameState={gameState.superGameState}
-            players={gameState.players}
-            onUpdateSuperGame={handleUpdateSuperGame}
-            onComplete={handleCompleteSuperGame}
-          />
-        ) : !gameState.currentQuestion ? (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center mb-6">
-              <h1 className="text-5xl font-bold text-white drop-shadow-2xl">
-                <span className="animate-twinkle inline-block">⭐</span>
-                {' '}🎄 Новогодняя викторина 2025 🎄{' '}
-                <span className="animate-twinkle inline-block" style={{ animationDelay: '1s' }}>⭐</span>
-              </h1>
-              <button
-                onClick={handleResetGame}
-                className="px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white rounded-lg transition-all shadow-lg hover:shadow-red-500/50"
-              >
-                🔄 Сбросить игру
-              </button>
-            </div>
-            
-            <GameBoard
-              themes={gameState.themes}
-              currentRound={gameState.currentRound}
-              onQuestionSelect={handleQuestionSelect}
-              onStartSuperGame={handleStartSuperGame}
-              canStartSuperGame={gameState.currentRound === 2 && isRound2Complete()}
-            />
-            
-            <PlayersPanel
-              players={gameState.players}
-              activePlayerId={gameState.activePlayerId}
-              onPlayerSelect={handlePlayerSelect}
-            />
-          </div>
-        ) : (
-          <QuestionView
-            question={
-              gameState.themes[gameState.currentQuestion.themeIndex].questions[
-                gameState.currentQuestion.questionIndex
-              ]
-            }
-            pointValue={gameState.currentQuestion.pointValue}
-            players={gameState.players}
-            activePlayerId={gameState.activePlayerId}
-            timerSeconds={gameState.timerSeconds}
-            timerActive={gameState.timerActive}
-            onStartTimer={handleStartTimer}
-            onStopTimer={handleStopTimer}
-            onAwardPoints={handleAwardPoints}
-            onDeductPoints={handleDeductPoints}
-            onClose={handleCloseQuestion}
-            onPlayerSelect={handlePlayerSelect}
-            catInBagState={gameState.catInBagState}
-          />
-        )}
-      </div>
-    </div>
+      );
+    } else {
+      calm = 0.1;
+      scene = <Finale players={gameState.players} onReset={() => setConfirmReset(true)} />;
+    }
+  } else if (catWaiting) {
+    world = 'mandarin';
+    calm = 0.3;
+    scene = (
+      <CatInBagModal
+        questionId={gameState.themes[catInBagState.themeIndex!].questions[catInBagState.questionIndex!].id}
+        players={gameState.players}
+        currentPlayerId={catInBagState.originalPlayerId}
+        pointValue={catInBagState.pointValue!}
+        onSelectPlayer={handleCatPlayerSelect}
+      />
+    );
+  } else if (currentQuestion) {
+    const theme = gameState.themes[currentQuestion.themeIndex];
+    calm = 0.72;
+    scene = (
+      <QuestionView
+        question={theme.questions[currentQuestion.questionIndex]}
+        themeName={theme.name}
+        pointValue={currentQuestion.pointValue}
+        players={gameState.players}
+        activePlayerId={gameState.activePlayerId}
+        timerSeconds={gameState.timerSeconds}
+        timerActive={gameState.timerActive}
+        onStartTimer={handleStartTimer}
+        onStopTimer={handleStopTimer}
+        onAwardPoints={handleAwardPoints}
+        onDeductPoints={handleDeductPoints}
+        onClose={handleCloseQuestion}
+        onPlayerSelect={handlePlayerSelect}
+        catInBagState={catInBagState}
+      />
+    );
+  } else {
+    scene = (
+      <main className="table">
+        <header className="table-head">
+          <h1 className="table-title">Новогодняя викторина 2025</h1>
+          <p className="table-round">{ROUND_NAMES[currentRound]}</p>
+          <Button variant="ghost" onClick={() => setConfirmReset(true)}>
+            <RotateCcw />
+            Начать заново
+          </Button>
+        </header>
+        <GameBoard
+          key={currentRound}
+          themes={gameState.themes}
+          currentRound={currentRound}
+          fresh={gameState.themes.every(t => t.round !== currentRound || t.questions.every(q => !q.answered))}
+          onQuestionSelect={handleQuestionSelect}
+          onStartSuperGame={handleStartSuperGame}
+          canStartSuperGame={currentRound === 2 && isRound2Complete()}
+          notice={notice}
+        />
+        <PlayersPanel
+          players={gameState.players}
+          activePlayerId={gameState.activePlayerId}
+          onPlayerSelect={handlePlayerSelect}
+        />
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <Stage world={world} calm={calm} />
+      {scene}
+      <ConfirmDialog
+        open={confirmReset}
+        onConfirm={handleResetGame}
+        onCancel={() => setConfirmReset(false)}
+      />
+    </>
   );
 }
 

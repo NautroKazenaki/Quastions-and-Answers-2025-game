@@ -1,53 +1,28 @@
-import type { Answer } from '@/types/game';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import MediaDisplay from './MediaDisplay';
 
 interface AnswerDisplayProps {
-  answer: string | Answer | undefined;
+  text: string;
+  size: number;
   isVisible: boolean;
   onToggle: () => void;
 }
 
-export default function AnswerDisplay({ 
-  answer, 
-  isVisible, 
-  onToggle 
-}: AnswerDisplayProps) {
-  if (!answer) return null;
-
-  // Преобразуем строку в объект Answer для единообразия
-  const answerObj: Answer = typeof answer === 'string' 
-    ? { text: answer } 
-    : answer;
-
+export default function AnswerDisplay({ text, size, isVisible, onToggle }: AnswerDisplayProps) {
   return (
-    <div className="mt-6">
-      <Button 
-        onClick={onToggle}
-        size="lg"
-        className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white text-xl px-8"
-      >
-        {isVisible ? '🙈 Скрыть ответ' : '👁️ Показать ответ'}
-      </Button>
-
+    <div className="answer">
       {isVisible && (
-        <Card className="mt-4 bg-gradient-to-br from-green-900/70 to-emerald-900/70 border-4 border-green-400 shadow-2xl">
-          <CardContent className="p-6">
-            <h3 className="text-3xl font-bold text-white mb-4 flex items-center gap-2">
-              <span className="text-4xl">✅</span>
-              Правильный ответ:
-            </h3>
-            <p className="text-2xl text-white mb-4 leading-relaxed">
-              {answerObj.text}
-            </p>
-            {answerObj.media && (
-              <MediaDisplay media={answerObj.media} className="max-w-3xl mx-auto" />
-            )}
-          </CardContent>
-        </Card>
+        <div className="answer-reveal" role="status">
+          <p className="answer-label">Правильный ответ</p>
+          <p className="answer-text" style={{ '--size': size } as React.CSSProperties}>
+            {text}
+          </p>
+        </div>
       )}
+      <Button variant="outline" size="lg" onClick={onToggle} data-nav="start">
+        {isVisible ? <EyeOff /> : <Eye />}
+        {isVisible ? 'Скрыть ответ' : 'Показать ответ'}
+      </Button>
     </div>
   );
 }
-
