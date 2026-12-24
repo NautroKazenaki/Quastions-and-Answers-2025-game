@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import Ornament from '@/components/Ornament';
 import { SUPER_FINISHES } from '@/stage/palette';
 import { stage } from '@/stage/stage';
+import { isCrowd } from '@/lib/crowd';
 import { fitSize, TOPIC } from '@/lib/fitSize';
 import { typo } from '@/lib/utils';
 
@@ -31,6 +32,12 @@ export default function ThemeElimination({
   const currentPlayer = eligiblePlayers[currentPlayerIndex];
   const remainingThemes = themes.filter(t => !eliminatedThemes.includes(t.name));
   const finalTheme = remainingThemes.length === 1 ? remainingThemes[0] : null;
+
+  // Большой компании показываем только тех, кому ещё достанется тема
+  const crowd = isCrowd(eligiblePlayers.length);
+  const shown = crowd
+    ? remainingThemes.slice(1).map((_, i) => eligiblePlayers[(currentPlayerIndex + i) % eligiblePlayers.length])
+    : eligiblePlayers;
 
   return (
     <main className="cut">
@@ -76,7 +83,7 @@ export default function ThemeElimination({
         })}
       </div>
 
-      <footer className="cut-foot">
+      <footer className={`cut-foot ${crowd ? 'is-full' : ''}`}>
         {finalTheme ? (
           <>
             <h1 className="cut-title">Тема выбрана</h1>
@@ -87,13 +94,17 @@ export default function ThemeElimination({
             <h1 className="cut-title">
               {currentPlayer?.name}, срежьте лишнюю тему
             </h1>
-            <ul className={`cut-players ${eligiblePlayers.length > 5 ? 'is-crowded' : ''}`} aria-label="Участники супер-игры">
-              {eligiblePlayers.map((player, index) => (
-                <li key={player.id} className={index === currentPlayerIndex ? 'is-active' : ''}>
-                  <span>{player.name}</span>
+            <ul
+              className={`cut-players ${!crowd && eligiblePlayers.length > 5 ? 'is-crowded' : ''}`}
+              aria-label={crowd ? 'Кто вычёркивает следующим' : 'Участники супер-игры'}
+            >
+              {shown.map(player => (
+                <li key={player.id} className={player === currentPlayer ? 'is-active' : ''}>
+                  <span className="cut-who">{player.name}</span>
                   <span>{player.score}</span>
                 </li>
               ))}
+              {crowd && <li className="cut-more">и ещё {eligiblePlayers.length - shown.length}<br />ждут ставок</li>}
             </ul>
           </>
         )}

@@ -1,5 +1,8 @@
+import { useRef, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { isCrowd } from '@/lib/crowd';
 import { LIMITS, TIMER_OPTIONS, type Quiz } from '@/quiz/schema';
 
 interface SettingsEditorProps {
@@ -35,11 +38,27 @@ function Choice({ legend, name, options, value, onPick, hint }: ChoiceProps) {
 
 export default function SettingsEditor({ quiz, onChange, onDelete }: SettingsEditorProps) {
   const { players } = quiz;
+  const names = useRef<HTMLOListElement>(null);
+  const focusName = (index: number) => names.current?.querySelectorAll('input')[index]?.focus();
+
+  const add = () => {
+    flushSync(() => onChange({ players: [...players, ''] }));
+    focusName(players.length);
+  };
+
+  // Enter ведёт к следующему имени, поэтому список можно вписать не трогая мышь
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (index < players.length - 1) focusName(index + 1);
+    else if (players[index].trim() && players.length < LIMITS.maxPlayers) add();
+  };
+
   return (
-    <section className="rules" aria-label="Игроки и правила">
+    <section className={`rules ${isCrowd(players.length) ? 'is-full' : ''}`} aria-label="Игроки и правила">
       <div className="rules-players">
         <h2 className="rules-title">Кто играет</h2>
-        <ol className="names" data-hint="names">
+        <ol ref={names} className="names" data-hint="names">
           {players.map((name, i) => (
             <li key={i}>
               <input
@@ -48,6 +67,8 @@ export default function SettingsEditor({ quiz, onChange, onDelete }: SettingsEdi
                 maxLength={LIMITS.player}
                 placeholder={`Игрок ${i + 1}`}
                 aria-label={`Имя игрока ${i + 1}`}
+                enterKeyHint="next"
+                onKeyDown={event => onKeyDown(event, i)}
                 onChange={event => onChange({ players: players.map((p, j) => (j === i ? event.target.value : p)) })}
               />
               {players.length > LIMITS.minPlayers && (
@@ -64,11 +85,13 @@ export default function SettingsEditor({ quiz, onChange, onDelete }: SettingsEdi
             </li>
           ))}
         </ol>
-        {players.length < LIMITS.maxPlayers && (
-          <Button size="lg" onClick={() => onChange({ players: [...players, ''] })}>
+        {players.length < LIMITS.maxPlayers ? (
+          <Button size="lg" onClick={add}>
             <Plus />
             Добавить игрока
           </Button>
+        ) : (
+          <p className="rules-note">Это все места: до {LIMITS.maxPlayers} игроков.</p>
         )}
       </div>
       <div className="rules-side">

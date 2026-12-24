@@ -120,7 +120,7 @@ export const HINT_STEPS: HintStep[] = [
   },
   {
     id: 'names', on: ['rules'], side: 'right', button: NEXT, clear: '.names ~ .btn',
-    text: 'Впишите имена. Крестик убирает лишнего игрока, а кнопка ниже добавляет ещё одного.',
+    text: 'Впишите имена. Крестик убирает лишнего игрока. Нужны ещё? Нажмите «Добавить игрока», поместится до 20.',
     done: ({ quiz }) => quiz.players.every(name => name.trim() !== ''),
   },
   {

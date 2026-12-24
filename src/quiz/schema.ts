@@ -40,7 +40,7 @@ export const LIMITS = {
   question: 300,
   answer: 120,
   minPlayers: 2,
-  maxPlayers: 8,
+  maxPlayers: 20,
   themes: 4,
   questions: 5,
   topics: 6,

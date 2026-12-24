@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button';
 import Ornament from '@/components/Ornament';
 import QuestionBody from '@/components/QuestionBody';
 import RollingNumber from '@/components/RollingNumber';
+import Roster from '@/components/Roster';
 import { CHAMPAGNE, CHAMPAGNE_HOT, MATERIAL } from '@/stage/palette';
 import { stage } from '@/stage/stage';
+import { isCrowd } from '@/lib/crowd';
 import { typo } from '@/lib/utils';
 
 interface QuestionViewProps {
@@ -56,6 +58,7 @@ export default function QuestionView({
   const findPlayer = (id: number | null | undefined) => players.find(p => p.id === id);
   const receiver = catInBagState?.isActive ? findPlayer(catInBagState.selectedPlayerId) : undefined;
   const giver = findPlayer(catInBagState?.originalPlayerId);
+  const answering = findPlayer(activePlayerId);
 
   const award = (event: MouseEvent<HTMLButtonElement>, playerId: number) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -64,7 +67,7 @@ export default function QuestionView({
   };
 
   return (
-    <main className="question">
+    <main className={`question ${isCrowd(players.length) ? 'is-full' : ''}`}>
       <header className="question-head">
         <p className="question-theme">{typo(themeName)}</p>
         <p className="question-value">{pointValue} очков</p>
@@ -116,42 +119,69 @@ export default function QuestionView({
         )}
       </aside>
 
-      <section className={`scoring ${players.length > 6 ? 'is-crowded' : ''}`} data-nav-row aria-label="Начислить очки">
-        {players.map(player => {
-          const active = player.id === activePlayerId;
-          return (
-            <div key={player.id} className={`scorer ${active ? 'is-active' : ''}`}>
-              <button
-                type="button"
-                className="scorer-who"
-                aria-pressed={active}
-                onClick={() => onPlayerSelect(player.id)}
-              >
-                <span className="player-name">{player.name}</span>
-                <RollingNumber value={player.score} className="scorer-score" />
-              </button>
-              <div className="scorer-actions">
-                <Button
-                  variant="minus"
-                  onClick={() => onDeductPoints(player.id, pointValue)}
-                  aria-label={`Снять ${pointValue} у игрока ${player.name}`}
+      {isCrowd(players.length) ? (
+        <Roster players={players} activePlayerId={activePlayerId} onPlayerSelect={onPlayerSelect} label="Кто отвечает">
+          <p className="roster-who">{answering ? <>Отвечает <b>{answering.name}</b></> : 'Кто отвечает? Нажмите на\u00a0имя'}</p>
+          <Button
+            variant="minus"
+            size="lg"
+            disabled={!answering}
+            onClick={() => answering && onDeductPoints(answering.id, pointValue)}
+            aria-label={`Снять ${pointValue}`}
+          >
+            <Minus />
+            {pointValue}
+          </Button>
+          <Button
+            variant="plus"
+            size="lg"
+            data-main
+            disabled={!answering}
+            onClick={event => answering && award(event, answering.id)}
+            aria-label={`Начислить ${pointValue}`}
+          >
+            <Plus />
+            {pointValue}
+          </Button>
+        </Roster>
+      ) : (
+        <section className={`scoring ${players.length > 6 ? 'is-crowded' : ''}`} data-nav-row aria-label="Начислить очки">
+          {players.map(player => {
+            const active = player.id === activePlayerId;
+            return (
+              <div key={player.id} className={`scorer ${active ? 'is-active' : ''}`}>
+                <button
+                  type="button"
+                  className="scorer-who"
+                  aria-pressed={active}
+                  onClick={() => onPlayerSelect(player.id)}
                 >
-                  <Minus />
-                  {pointValue}
-                </Button>
-                <Button
-                  variant="plus"
-                  onClick={event => award(event, player.id)}
-                  aria-label={`Начислить ${pointValue} игроку ${player.name}`}
-                >
-                  <Plus />
-                  {pointValue}
-                </Button>
+                  <span className="player-name">{player.name}</span>
+                  <RollingNumber value={player.score} className="scorer-score" />
+                </button>
+                <div className="scorer-actions">
+                  <Button
+                    variant="minus"
+                    onClick={() => onDeductPoints(player.id, pointValue)}
+                    aria-label={`Снять ${pointValue} у игрока ${player.name}`}
+                  >
+                    <Minus />
+                    {pointValue}
+                  </Button>
+                  <Button
+                    variant="plus"
+                    onClick={event => award(event, player.id)}
+                    aria-label={`Начислить ${pointValue} игроку ${player.name}`}
+                  >
+                    <Plus />
+                    {pointValue}
+                  </Button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </section>
+            );
+          })}
+        </section>
+      )}
     </main>
   );
 }
