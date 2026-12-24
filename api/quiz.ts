@@ -1,10 +1,9 @@
 import { HttpError, handle, idFromKey, json, limitRate, readBody } from '../server/http.js';
-import { ConflictError, getStorage } from '../server/storage.js';
+import { ConflictError, getStorage, sameVersion } from '../server/storage.js';
 import { cleanQuiz, quizImages } from '../src/quiz/schema.js';
 
 const fileOf = (id: string) => `quizzes/${id}.json`;
 const folderOf = (id: string) => `images/${id}/`;
-const plain = (etag: unknown) => String(etag ?? '').replace(/^W\/|"/g, '');
 
 function parse(bytes: Uint8Array) {
   try {
@@ -34,7 +33,7 @@ export const PUT = handle(async request => {
   if (!quiz) throw new HttpError(400, 'Не похоже на квиз');
 
   const before = await storage.read(fileOf(id));
-  if (before && plain(before.etag) !== plain(body.etag)) throw new ConflictError();
+  if (before && !sameVersion(before.etag, body.etag)) throw new ConflictError();
   const etag = await storage.write(fileOf(id), JSON.stringify(quiz), before?.etag ?? null);
 
   // Картинки, которые автор убрал, больше не занимают место

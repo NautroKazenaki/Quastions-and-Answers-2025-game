@@ -2,6 +2,7 @@ import {
   BlobNotFoundError,
   BlobPreconditionFailedError,
   BlobStoreSuspendedError,
+  copy,
   del,
   head,
   list,
@@ -25,6 +26,39 @@ export interface Storage {
 
 const YEAR = 60 * 60 * 24 * 365;
 
+/** Метки версий сравниваем без кавычек и признака сжатия, которые добавляет CDN. */
+const plain = (etag: unknown) => String(etag ?? '').replace(/^W\/|"/g, '');
+export const sameVersion = (a: unknown, b: unknown) => plain(a) === plain(b);
+
+/** Тексты последних версий: у одной метки текст всегда один и тот же. */
+const known = new Map<string, string>();
+
+function remember(path: string, etag: string, text: string) {
+  if (known.size >= 50) known.delete(known.keys().next().value!);
+  known.set(path + plain(etag), text);
+}
+
+async function download(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new StorageDownError(`Хранилище ответило ${response.status}`);
+  return { text: await response.text(), etag: response.headers.get('etag') };
+}
+
+/** Копия лежит по новому адресу, поэтому CDN не может отдать вместо неё старый файл. */
+async function downloadFresh(url: string, path: string) {
+  const { url: fresh } = await copy(url, `fresh/${path}`, {
+    access: 'public',
+    addRandomSuffix: true,
+    contentType: 'application/json',
+    cacheControlMaxAge: 60,
+  });
+  try {
+    return (await download(fresh)).text;
+  } finally {
+    await del(fresh).catch(console.error);
+  }
+}
+
 const translate = (error: unknown): never => {
   if (error instanceof BlobPreconditionFailedError) throw new ConflictError();
   if (error instanceof BlobStoreSuspendedError) throw new StorageDownError('Хранилище исчерпало месячный лимит');
@@ -35,10 +69,14 @@ const blobStorage: Storage = {
   async read(path) {
     try {
       const { url, etag } = await head(path);
-      // Метка версии в адресе обходит кеш: после правки CDN ещё минуту помнит старый файл
-      const response = await fetch(`${url}?v=${encodeURIComponent(etag)}`);
-      if (!response.ok) throw new StorageDownError(`Хранилище ответило ${response.status}`);
-      return { text: await response.text(), etag };
+      let text = known.get(path + plain(etag));
+      if (text === undefined) {
+        const saved = await download(url);
+        // После правки CDN ещё до минуты отдаёт старый файл. Копия тратит операцию, поэтому только тогда
+        text = sameVersion(saved.etag, etag) ? saved.text : await downloadFresh(url, path);
+        remember(path, etag, text);
+      }
+      return { text, etag };
     } catch (error) {
       if (error instanceof BlobNotFoundError) return null;
       return translate(error);
@@ -51,6 +89,7 @@ const blobStorage: Storage = {
       const saved = etag
         ? await put(path, text, { ...options, allowOverwrite: true, ifMatch: etag })
         : await put(path, text, options);
+      remember(path, saved.etag, text);
       return saved.etag;
     } catch (error) {
       if (error instanceof Error && /already exists/i.test(error.message)) throw new ConflictError();
