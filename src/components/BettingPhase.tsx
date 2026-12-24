@@ -58,7 +58,7 @@ export default function BettingPhase({
     <main className="final">
       <SuperBall theme={selectedTheme} index={themeIndex} />
 
-      <section className="bets">
+      <section className={`bets ${eligiblePlayers.length > 5 ? 'is-crowded' : ''}`}>
         <h1 className="final-title">Ставки</h1>
         <p className="final-note">
           От 1 очка до всего счёта. Верный ответ прибавит ставку, неверный отнимет.

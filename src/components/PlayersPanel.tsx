@@ -16,7 +16,8 @@ export default function PlayersPanel({
   const active = players.findIndex(player => player.id === activePlayerId);
   return (
     <section
-      className="players" data-nav-row
+      className={`players ${players.length > 6 ? 'is-crowded' : ''}`}
+      data-nav-row
       aria-label="Игроки"
       style={{ '--count': players.length, '--active': Math.max(active, 0) } as CSSProperties}
     >

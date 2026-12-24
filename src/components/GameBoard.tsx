@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import Ornament from '@/components/Ornament';
 import { boardFinish, VALUE_MATERIALS } from '@/stage/palette';
 import { stage } from '@/stage/stage';
+import { fitSize, THEME } from '@/lib/fitSize';
 import { typo } from '@/lib/utils';
 
 interface GameBoardProps {
@@ -14,7 +15,10 @@ interface GameBoardProps {
   fresh: boolean;
   onQuestionSelect: (themeIndex: number, questionIndex: number) => void;
   onStartSuperGame: () => void;
-  canStartSuperGame: boolean;
+  onFinish: () => void;
+  /** Все вопросы квиза сыграны. */
+  complete: boolean;
+  hasSuperGame: boolean;
   notice: string | null;
 }
 
@@ -24,18 +28,33 @@ export default function GameBoard({
   fresh,
   onQuestionSelect,
   onStartSuperGame,
-  canStartSuperGame,
+  onFinish,
+  complete,
+  hasSuperGame,
   notice,
 }: GameBoardProps) {
-  if (canStartSuperGame) {
+  if (complete) {
     return (
       <section className="interlude">
         <h2 className="interlude-title">Все вопросы сыграны</h2>
-        <p className="interlude-note">Осталась супер-игра: одна тема, один вопрос и ставки.</p>
-        <Button size="xl" onClick={onStartSuperGame} data-nav="next">
-          Начать супер-игру
-        </Button>
-        {notice && <p className="notice" role="alert">{notice}</p>}
+        {hasSuperGame ? (
+          <>
+            <p className="interlude-note">Осталась супер-игра: одна тема, один вопрос и ставки.</p>
+            <Button size="xl" onClick={onStartSuperGame} data-nav="next">
+              Начать супер-игру
+            </Button>
+          </>
+        ) : (
+          <Button size="xl" onClick={onFinish} data-nav="next">
+            Подвести итоги
+          </Button>
+        )}
+        {notice && (
+          <>
+            <p className="notice" role="alert">{notice}</p>
+            <Button variant="outline" size="lg" onClick={onFinish}>Подвести итоги</Button>
+          </>
+        )}
       </section>
     );
   }
@@ -46,12 +65,17 @@ export default function GameBoard({
   const values = getPointsForRound(currentRound);
 
   return (
-    <section className="board" aria-label={`Раунд ${currentRound}`}>
+    <section className="board" data-rows={rows.length} aria-label={`Раунд ${currentRound}`}>
       {rows.map(({ theme, themeIndex }, rowIndex) => {
         const done = theme.questions.every(q => q.answered);
         return (
-          <div className="board-row" key={theme.name} style={{ '--row': rowIndex } as CSSProperties}>
-            <h2 className={`board-theme ${done ? 'is-done' : ''}`}>{typo(theme.name)}</h2>
+          <div className="board-row" key={themeIndex} style={{ '--row': rowIndex } as CSSProperties}>
+            <h2
+              className={`board-theme ${done ? 'is-done' : ''}`}
+              style={{ '--size': fitSize(theme.name, THEME) } as CSSProperties}
+            >
+              {typo(theme.name)}
+            </h2>
             {theme.questions.map((question, column) => {
               const { tint, ink } = boardFinish(currentRound, rowIndex, column);
               return (
@@ -62,7 +86,9 @@ export default function GameBoard({
                   data-nav="near"
                   disabled={question.answered}
                   aria-label={
-                    question.answered
+                    question.blank
+                      ? `${theme.name}, ${values[column]}: вопроса нет`
+                      : question.answered
                       ? `${theme.name}, ${values[column]}: сыгран`
                       : `${theme.name}, ${values[column]} очков`
                   }

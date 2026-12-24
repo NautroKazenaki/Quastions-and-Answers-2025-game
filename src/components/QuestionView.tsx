@@ -17,6 +17,7 @@ interface QuestionViewProps {
   activePlayerId: number | null;
   timerSeconds: number;
   timerActive: boolean;
+  timerTotal: number;
   onStartTimer: () => void;
   onStopTimer: () => void;
   onAwardPoints: (playerId: number, points: number) => void;
@@ -25,8 +26,6 @@ interface QuestionViewProps {
   onPlayerSelect: (playerId: number) => void;
   catInBagState: CatInBagState | null;
 }
-
-const TIMER_TOTAL = 15;
 
 /** Где на экране проходит кромка шампанского: по ней цифры меняют цвет. */
 function waterline(level: number): number {
@@ -42,6 +41,7 @@ export default function QuestionView({
   activePlayerId,
   timerSeconds,
   timerActive,
+  timerTotal,
   onStartTimer,
   onStopTimer,
   onAwardPoints,
@@ -50,7 +50,7 @@ export default function QuestionView({
   onPlayerSelect,
   catInBagState,
 }: QuestionViewProps) {
-  const level = timerSeconds / TIMER_TOTAL;
+  const level = timerSeconds / timerTotal;
   const urgent = timerActive && timerSeconds <= 5;
 
   const findPlayer = (id: number | null | undefined) => players.find(p => p.id === id);
@@ -111,12 +111,12 @@ export default function QuestionView({
         ) : (
           <Button size="lg" data-nav="next" onClick={onStartTimer} disabled={timerSeconds === 0}>
             {timerSeconds > 0 && <Play />}
-            {timerSeconds === 0 ? 'Время вышло' : timerSeconds < TIMER_TOTAL ? 'Продолжить' : 'Запустить время'}
+            {timerSeconds === 0 ? 'Время вышло' : timerSeconds < timerTotal ? 'Продолжить' : 'Запустить время'}
           </Button>
         )}
       </aside>
 
-      <section className="scoring" data-nav-row aria-label="Начислить очки">
+      <section className={`scoring ${players.length > 6 ? 'is-crowded' : ''}`} data-nav-row aria-label="Начислить очки">
         {players.map(player => {
           const active = player.id === activePlayerId;
           return (

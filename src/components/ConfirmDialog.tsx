@@ -1,14 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 
 interface ConfirmDialogProps {
   open: boolean;
+  title: string;
+  note: string;
+  cancel: string;
+  confirm: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export default function ConfirmDialog({ open, onConfirm, onCancel }: ConfirmDialogProps) {
+export default function ConfirmDialog({ open, title, note, cancel, confirm, onConfirm, onCancel }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -17,12 +22,12 @@ export default function ConfirmDialog({ open, onConfirm, onCancel }: ConfirmDial
   }, [open]);
 
   return (
-    <dialog ref={ref} className="dialog" onClose={onCancel} aria-labelledby="reset-title">
-      <h2 id="reset-title" className="dialog-title">Начать заново?</h2>
-      <p className="dialog-note">Очки и сыгранные вопросы сотрутся, вернуть их не получится.</p>
+    <dialog ref={ref} className="dialog" onClose={onCancel} aria-labelledby={titleId}>
+      <h2 id={titleId} className="dialog-title">{title}</h2>
+      <p className="dialog-note">{note}</p>
       <div className="dialog-actions">
-        <Button variant="outline" size="lg" onClick={onCancel}>Играть дальше</Button>
-        <Button size="lg" onClick={onConfirm}>Начать заново</Button>
+        <Button variant="outline" size="lg" onClick={onCancel}>{cancel}</Button>
+        <Button size="lg" onClick={onConfirm}>{confirm}</Button>
       </div>
     </dialog>
   );

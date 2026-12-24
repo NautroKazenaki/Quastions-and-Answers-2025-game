@@ -95,6 +95,8 @@
   --plate: #0b2733;
   --plate-ink: #f3f9fb;
   --line: rgb(11 39 51 / .2);
+  --well: 128 154 168;
+  --well-edge: #fff;
   --veil: rgb(255 255 255 / .5);
   color-scheme: light;
 }
@@ -234,9 +236,23 @@ main {
   margin-top: calc(2.6 * var(--u));
   animation: rise 1s .55s var(--glide) both;
 }
-.cover-title { font: 400 calc(5.6 * var(--u))/1 var(--display); font-stretch: 75%; }
+.cover-title { font: 400 calc(var(--size) * var(--u))/1.05 var(--display); font-stretch: 75%; text-wrap: balance; }
 .cover-note { grid-row: 2; margin-top: calc(1 * var(--u)); font-size: calc(1.5 * var(--u)); color: var(--soft); }
 .cover-foot .btn { grid-area: 1 / 2 / 3 / 3; font-size: calc(2.1 * var(--u)); }
+.cover-own {
+  position: absolute;
+  top: calc(2.2 * var(--u));
+  right: calc(3 * var(--u));
+  padding: .5em .2em;
+  font-size: calc(1.45 * var(--u));
+  font-weight: 500;
+  color: var(--soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .35em;
+  transition: color .25s;
+}
+.cover-own:hover { color: var(--ink); }
 
 /* ---------- Доска ---------- */
 
@@ -248,8 +264,8 @@ main {
   height: 100dvh;
 }
 .table-head { display: flex; align-items: baseline; gap: calc(2 * var(--u)); }
-.table-title { font: 500 calc(3 * var(--u))/1.1 var(--display); font-stretch: 75%; }
-.table-round { margin-left: auto; font-size: calc(1.45 * var(--u)); font-weight: 500; }
+.table-title { font: 500 calc(min(3, var(--size)) * var(--u))/1.1 var(--display); font-stretch: 75%; }
+.table-round { margin-left: auto; white-space: nowrap; font-size: calc(1.45 * var(--u)); font-weight: 500; }
 
 .board { display: grid; grid-auto-rows: minmax(0, 1fr); }
 .board-row {
@@ -261,7 +277,7 @@ main {
 }
 .board-row:last-child { border-bottom: 1px solid var(--line); }
 .board-theme {
-  font: 500 calc(3.5 * var(--u))/1.02 var(--display);
+  font: 500 calc(var(--size) * var(--u))/1.02 var(--display);
   font-stretch: 70%;
   padding-right: calc(2 * var(--u));
   text-wrap: balance;
@@ -314,7 +330,7 @@ main {
 }
 .player:not(.is-active):hover { background: var(--veil); }
 .player.is-active { color: var(--plate-ink); }
-.player-name { display: flex; align-items: baseline; justify-content: space-between; font-size: calc(1.5 * var(--u)); font-weight: 600; }
+.player-name { display: flex; align-items: baseline; justify-content: space-between; min-width: 0; font-size: calc(1.5 * var(--u)); font-weight: 600; }
 .player-turn { font-size: calc(1.1 * var(--u)); font-weight: 500; opacity: .75; animation: fade .5s both; }
 .player-score { font: 500 calc(4.6 * var(--u))/1 var(--display); font-stretch: 75%; }
 
@@ -352,6 +368,7 @@ main {
   font: 500 calc(var(--size) * var(--u))/1.12 var(--display);
   font-stretch: 78%;
   text-wrap: balance;
+  white-space: pre-line;
   overflow-wrap: break-word;
   transition: font-size .6s var(--glide), color .4s;
 }
@@ -457,7 +474,7 @@ button.scorer-who { cursor: pointer; }
 /* ---------- Супер-игра ---------- */
 
 .cut { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: 0; height: 100vh; height: 100dvh; }
-.cut-themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(1.4 * var(--u)); }
+.cut-themes { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: calc(1.4 * var(--u)); }
 .cut-theme { display: flex; flex-direction: column; align-items: center; padding-top: calc((3 + var(--drop)) * var(--u)); cursor: pointer; }
 .cut-theme:disabled { cursor: default; }
 .cut-theme:focus-visible { outline: none; }
@@ -470,7 +487,7 @@ button.scorer-who { cursor: pointer; }
 .cut-ball { position: relative; flex: none; width: calc(13.4 * var(--u)); height: calc(13.4 * var(--u)); }
 .cut-name {
   margin-top: calc(1.4 * var(--u));
-  font: 600 calc(2.1 * var(--u))/1.08 var(--display);
+  font: 600 calc(min(2.1, var(--size)) * var(--u))/1.08 var(--display);
   font-stretch: 78%;
   text-align: center;
   text-wrap: balance;
@@ -479,9 +496,9 @@ button.scorer-who { cursor: pointer; }
   transition: opacity .5s, text-decoration-color .5s, font-size .6s var(--glide);
 }
 .cut-theme.is-cut .cut-name { opacity: .42; text-decoration-color: currentColor; }
-.cut-theme.is-last .cut-name { font-size: calc(2.7 * var(--u)); }
+.cut-theme.is-last .cut-name { font-size: calc(var(--size) * var(--u)); }
 .cut-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--u)); padding-top: calc(1.6 * var(--u)); min-height: calc(9 * var(--u)); }
-.cut-title { font: 500 calc(4.4 * var(--u))/1.02 var(--display); font-stretch: 72%; }
+.cut-title { min-width: 0; font: 500 calc(4.4 * var(--u))/1.02 var(--display); font-stretch: 72%; }
 .cut-players { display: flex; gap: calc(.4 * var(--u)); }
 .cut-players li { display: grid; padding: calc(.7 * var(--u)) calc(1.2 * var(--u)); border-radius: calc(1 * var(--u)); font-size: calc(1.25 * var(--u)); font-weight: 600; transition: background-color .4s, color .4s; }
 .cut-players li span + span { font: 500 calc(1.9 * var(--u))/1.1 var(--display); font-variant-numeric: lining-nums; }
@@ -560,6 +577,19 @@ button.scorer-who { cursor: pointer; }
 .finale-rest { display: flex; gap: calc(4 * var(--u)); }
 .finale-rest .scorer-score { font-size: calc(3.2 * var(--u)); }
 
+/* ---------- Мои квизы ---------- */
+
+.mine { display: flex; flex-direction: column; }
+.mine-title { font: 500 calc(6.4 * var(--u))/1.05 var(--display); font-stretch: 70%; }
+.mine-new { margin-left: auto; }
+.mine-note { margin: calc(1 * var(--u)) 0 calc(2.6 * var(--u)); font-size: calc(1.4 * var(--u)); color: var(--soft); }
+.mine-item { display: flex; align-items: center; gap: calc(2.4 * var(--u)); padding: calc(1.5 * var(--u)) 0; border-top: 1px solid var(--line); }
+.mine-item:last-child { border-bottom: 1px solid var(--line); }
+.mine-name { flex: 1; min-width: 0; font: 500 calc(3.2 * var(--u))/1.1 var(--display); font-stretch: 74%; overflow-wrap: anywhere; }
+.mine-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.mine-date { font-size: calc(1.3 * var(--u)); color: var(--soft); }
+.mine-home { margin-top: auto; padding-top: calc(3 * var(--u)); font-size: calc(1.4 * var(--u)); color: var(--soft); text-decoration: underline; text-underline-offset: .3em; }
+
 /* ---------- Диалог ---------- */
 
 .dialog {
@@ -595,6 +625,37 @@ button.scorer-who { cursor: pointer; }
   .timer-digits.is-wet { transition: none !important; }
 }
 
+/* ---------- Широкие экраны: мало тем или много игроков ---------- */
+
+@media not all and (max-aspect-ratio: 11/10) {
+  .board[data-rows='1'] .pit, .board[data-rows='2'] .pit { width: calc(10.8 * var(--u)); height: calc(10.8 * var(--u)); }
+
+  .players.is-crowded .player { padding-inline: calc(1 * var(--u)); }
+  .players.is-crowded .player-name { font-size: calc(1.3 * var(--u)); }
+  .players.is-crowded .player-score { font-size: calc(3.3 * var(--u)); }
+  .scoring.is-crowded { gap: calc(.55 * var(--u)); }
+  .is-crowded .scorer { padding: calc(.8 * var(--u)) calc(.8 * var(--u)) calc(.9 * var(--u)); gap: calc(.7 * var(--u)); }
+  .is-crowded .scorer-who { flex-direction: column; gap: 0; }
+  .is-crowded .scorer-actions { gap: calc(.35 * var(--u)); }
+  .is-crowded .scorer-actions .btn { gap: .15em; padding: 0; font-size: calc(1.08 * var(--u)); }
+  .is-crowded .scorer-result { font-size: calc(1.65 * var(--u)); white-space: nowrap; }
+  .is-crowded .scorer .player-name { font-size: calc(1.22 * var(--u)); }
+  .is-final .is-crowded .scorer-actions svg { display: none; }
+  .is-crowded .final-title { font-size: calc(4.2 * var(--u)); }
+  .is-crowded .final-note { margin: calc(.4 * var(--u)) 0 calc(1 * var(--u)); }
+  .is-crowded .final-next { min-height: calc(5.4 * var(--u)); padding-top: calc(1 * var(--u)); }
+  .is-crowded .bets-list { gap: calc(.4 * var(--u)); }
+  .is-crowded .bet { min-height: calc(4.1 * var(--u)); padding-block: calc(.3 * var(--u)); }
+  .is-crowded .bet-has { font-size: calc(1.05 * var(--u)); }
+  .is-crowded .bet input { height: calc(3.2 * var(--u)); }
+  .finale-rest.is-crowded { gap: calc(2.2 * var(--u)); }
+  .finale-rest.is-crowded .player-name { font-size: calc(1.3 * var(--u)); }
+  .finale-rest.is-crowded .scorer-score { font-size: calc(2.6 * var(--u)); }
+  .players.is-crowded .player-turn { display: none; }
+  .cut-players.is-crowded { display: grid; grid-template-columns: repeat(4, auto); }
+  .cut-players.is-crowded li { padding: calc(.45 * var(--u)) calc(1.1 * var(--u)); }
+}
+
 /* ---------- Узкие экраны ---------- */
 
 @media (max-aspect-ratio: 11/10) {
@@ -608,13 +669,14 @@ button.scorer-who { cursor: pointer; }
   .cover-zero { width: calc(11.7 * var(--u)); height: calc(11.7 * var(--u)); }
   .cover-foot { grid-template-columns: 1fr; justify-items: center; text-align: center; row-gap: calc(2 * var(--u)); margin-top: calc(5 * var(--u)); }
   .cover-title { font-size: calc(5 * var(--u)); }
+  .cover-own { top: calc(2 * var(--u)); right: 0; left: 0; text-align: center; font-size: max(15px, calc(1.5 * var(--u))); }
   .cover-note, .cover-foot .btn { grid-area: auto; }
 
   .table-head { flex-wrap: wrap; align-items: center; }
-  .table-title { flex-basis: 100%; }
+  .table-title { flex-basis: 100%; font-size: calc(3 * var(--u)); }
   .table-round { margin-left: 0; margin-right: auto; font-size: max(15px, calc(1.5 * var(--u))); }
   .board { grid-auto-rows: auto; }
-  .board-row { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: calc(1.4 * var(--u)) 0; row-gap: calc(1 * var(--u)); }
+  .board-row { align-content: center; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: calc(1.4 * var(--u)) 0; row-gap: calc(1 * var(--u)); }
   .board-theme { grid-column: 1 / -1; }
   .player { padding-inline: calc(.9 * var(--u)); }
   .player-name { flex-wrap: wrap; font-size: max(13px, calc(1.5 * var(--u))); }
@@ -625,12 +687,18 @@ button.scorer-who { cursor: pointer; }
   .question-head { flex-wrap: wrap; }
   .timer { margin-top: calc(4 * var(--u)); }
   .qbody.has-media { grid-template-columns: minmax(0, 1fr); }
+  .qbody-text { font-size: max(16px, calc(var(--size) * var(--u))); }
   .media > * { max-height: 60vh; }
   .scoring { flex-direction: column; }
   .scorer { grid-template-columns: 1fr 1fr; align-items: center; }
 
   .catbag, .final { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .catbag-ball { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin-top: calc(8 * var(--u)); }
+  .players.is-crowded { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .players.is-crowded .player { padding-inline: 5px; }
+  .players.is-crowded .player-name { font-size: 11px; }
+  .players.is-crowded .players-plate { display: none; }
+  .players.is-crowded .player.is-active { background: var(--plate); }
   .cut-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: calc(3 * var(--u)); }
   .cut-foot, .finale-foot { flex-direction: column; align-items: flex-start; }
   .cut-players, .finale-rest { flex-wrap: wrap; }
@@ -638,4 +706,10 @@ button.scorer-who { cursor: pointer; }
   .bet { flex-wrap: wrap; row-gap: calc(1 * var(--u)); }
   .bet-controls { flex-wrap: wrap; }
   .finale { min-height: 100dvh; }
+  .finale-name { font-size: calc(min(var(--size), var(--narrow)) * var(--u)); }
+
+  .mine-item { flex-wrap: wrap; row-gap: calc(1 * var(--u)); }
+  .mine-name { flex-basis: 100%; font-size: max(22px, calc(3.2 * var(--u))); }
+  .mine-date { margin-right: auto; }
+  .mine-note, .mine-date, .mine-home { font-size: max(14px, calc(1.4 * var(--u))); }
 }

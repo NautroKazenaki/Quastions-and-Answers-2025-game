@@ -19,6 +19,8 @@ export interface Question {
   text: string;
   answered: boolean;
   isCatInBag?: boolean;
+  /** Автор квиза оставил лунку пустой. */
+  blank?: boolean;
   media?: MediaContent;
   answer: string | Answer; // Обязательное поле, может быть строкой или объектом
 }

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import Ornament from '@/components/Ornament';
 import { SUPER_FINISHES } from '@/stage/palette';
 import { stage } from '@/stage/stage';
+import { fitSize, TOPIC } from '@/lib/fitSize';
 import { typo } from '@/lib/utils';
 
 interface ThemeEliminationProps {
@@ -33,7 +34,7 @@ export default function ThemeElimination({
 
   return (
     <main className="cut">
-      <div className="cut-themes">
+      <div className="cut-themes" style={{ '--count': themes.length } as CSSProperties}>
         {themes.map((theme, index) => {
           const isEliminated = eliminatedThemes.includes(theme.name);
           const isLast = finalTheme === theme;
@@ -67,7 +68,9 @@ export default function ThemeElimination({
                   />
                 )}
               </span>
-              <span className="cut-name">{typo(theme.name)}</span>
+              <span className="cut-name" style={{ '--size': fitSize(theme.name, TOPIC) } as CSSProperties}>
+                {typo(theme.name)}
+              </span>
             </button>
           );
         })}
@@ -84,7 +87,7 @@ export default function ThemeElimination({
             <h1 className="cut-title">
               {currentPlayer?.name}, срежьте лишнюю тему
             </h1>
-            <ul className="cut-players" aria-label="Участники супер-игры">
+            <ul className={`cut-players ${eligiblePlayers.length > 5 ? 'is-crowded' : ''}`} aria-label="Участники супер-игры">
               {eligiblePlayers.map((player, index) => (
                 <li key={player.id} className={index === currentPlayerIndex ? 'is-active' : ''}>
                   <span>{player.name}</span>

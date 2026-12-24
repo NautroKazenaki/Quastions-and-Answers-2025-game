@@ -52,7 +52,7 @@ export default function FinalAnswers({
         {allAnswersMarked && <Button size="xl" onClick={onComplete} data-nav="next">Подвести итоги</Button>}
       </SuperBall>
 
-      <section className="scoring" data-nav-row aria-label="Ответы игроков">
+      <section className={`scoring ${eligiblePlayers.length > 6 ? 'is-crowded' : ''}`} data-nav-row aria-label="Ответы игроков">
         {eligiblePlayers.map(player => {
           const answer = answers[player.id];
           const bet = bets[player.id];
